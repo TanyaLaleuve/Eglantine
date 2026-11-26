@@ -116,10 +116,19 @@ public:
         fs::path eden_path_cache;
         fs::path eden_path_config;
 #ifdef _WIN32
+        // (lossnear) LOSSNEAR_DATA_DIR: the data folder chosen by the launcher, one per player profile
+        // (Lossnear passes it, like Ryujinx's --root-data-dir). It wins over the portable folder and
+        // %AppData%; without it, nothing changes
+        if (const DWORD lossnear_len = GetEnvironmentVariableW(L"LOSSNEAR_DATA_DIR", nullptr, 0); lossnear_len > 1) {
+            std::wstring lossnear_dir(lossnear_len, L'\0');
+            lossnear_dir.resize(GetEnvironmentVariableW(L"LOSSNEAR_DATA_DIR", lossnear_dir.data(), lossnear_len));
+            eden_path = fs::path{lossnear_dir};
+        } else {
         // User directory takes priority over global %AppData% directory
         eden_path = GetExeDirectory() / PORTABLE_DIR;
         if (!Exists(eden_path) || !IsDir(eden_path)) {
             eden_path = GetAppDataRoamingDirectory() / EDEN_DIR;
+        }
         }
         eden_path_cache = eden_path / CACHE_DIR;
         eden_path_config = eden_path / CONFIG_DIR;
