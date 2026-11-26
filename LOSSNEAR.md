@@ -33,6 +33,21 @@ tout début du démarrage, avant la lecture des options.
 
 Pas encore écrit pour Linux et macOS : la variable n'y a pas d'effet.
 
+### `LOSSNEAR_RECOMMENDED_SETTINGS=1` : les réglages recommandés, sans la question
+
+Fichier : `src/yuzu/main_window.cpp` (`MainWindow::BootGame`).
+
+Pour certains jeux (Ocarina of Time, Mario Kart World, Donkey Kong Bananza), Eglantine pose une question au
+démarrage : appliquer ses réglages recommandés ? Lossnear ne montre jamais une fenêtre d'émulateur : avec cette
+variable, les réglages recommandés du jeu sont appliqués, tous, pour ce démarrage, sans la question.
+
+### `LOSSNEAR_NO_CLOSE_QUESTION=1` : fermer sans « Are you sure? »
+
+Fichier : `src/yuzu/main_window.cpp` (`MainWindow::ConfirmClose`).
+
+Quand le joueur quitte depuis le menu de Lossnear, Lossnear ferme la fenêtre de l'émulateur. Sans cette variable,
+Eglantine demanderait une confirmation, et le jeu resterait ouvert derrière.
+
 ## La publication
 
 Ce fork ne publie rien lui-même. L'émulateur que Lossnear installe (case Switch 2 de l'écran des émulateurs) est

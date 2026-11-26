@@ -2515,6 +2515,18 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
         QtCommon::system->ApplySettings();
     }
 
+    // (lossnear) LOSSNEAR_RECOMMENDED_SETTINGS=1: the launcher (Lossnear) wants this game's recommended settings
+    // applied without the question - it shows no emulator window of its own. All of them, for this boot
+    if (allow_recommended_settings_prompt && qEnvironmentVariableIntValue("LOSSNEAR_RECOMMENDED_SETTINGS") == 1) {
+        if (Settings::ApplyGamePreset(Settings::values, title_id, true)) {
+            QtCommon::system->ApplySettings();
+            Settings::UpdateGPUAccuracy();
+            LOG_INFO(Config, "(lossnear) recommended settings for {:016X} applied without the question",
+                     title_id);
+        }
+        allow_recommended_settings_prompt = false;
+    }
+
     const auto* preset = Settings::FindGamePreset(title_id);
     if (preset != nullptr && allow_recommended_settings_prompt &&
         !UISettings::values.skipped_recommended_settings.contains(title_id) &&
@@ -5922,6 +5934,11 @@ bool MainWindow::SelectRomFSDumpTarget(const FileSys::ContentProvider& installed
 }
 
 bool MainWindow::ConfirmClose() {
+    // (lossnear) LOSSNEAR_NO_CLOSE_QUESTION=1: the launcher (Lossnear) closes this window itself, when the player
+    // asked it to from its own menu: a question here would hold the game open behind it
+    if (qEnvironmentVariableIntValue("LOSSNEAR_NO_CLOSE_QUESTION") == 1) {
+        return true;
+    }
     if (QtCommon::emu_thread == nullptr ||
         UISettings::values.confirm_before_stopping.GetValue() == ConfirmStop::Ask_Never)
         return true;
