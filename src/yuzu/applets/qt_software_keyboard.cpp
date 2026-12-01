@@ -17,6 +17,8 @@
 #include "hid_core/hid_types.h"
 #include "ui_qt_software_keyboard.h"
 #include "yuzu/applets/qt_software_keyboard.h"
+#include <thread>
+#include "yuzu/lossnear_text.h" // (lossnear)
 #include "yuzu/main_window.h"
 #include "yuzu/util/overlay_dialog.h"
 
@@ -1589,10 +1591,34 @@ void QtSoftwareKeyboard::InitializeKeyboard(
              initialize_parameters.enable_return_button,
              initialize_parameters.disable_cancel_button);
 
+    lossnear_parameters = initialize_parameters; // (lossnear)
     emit MainWindowInitializeKeyboard(is_inline, std::move(initialize_parameters));
 }
 
 void QtSoftwareKeyboard::ShowNormalKeyboard() const {
+    // (lossnear) The Lossnear on-screen keyboard when it is there; Eglantine's dialog if it does not answer.
+    if (Lossnear::TextInputAvailable()) {
+        const auto parameters = lossnear_parameters;
+        std::thread([this, parameters] {
+            const auto prompt = parameters.header_text.empty() ? parameters.guide_text : parameters.header_text;
+            const auto reply = Lossnear::AskText(prompt, parameters.initial_text,
+                                                 static_cast<int>(parameters.max_text_length));
+            QMetaObject::invokeMethod(
+                const_cast<QtSoftwareKeyboard*>(this),
+                [this, reply, parameters] {
+                    if (!reply) {
+                        emit MainWindowShowNormalKeyboard();
+                        return;
+                    }
+                    submit_normal_callback(reply->accepted ? Service::AM::Frontend::SwkbdResult::Ok
+                                                           : Service::AM::Frontend::SwkbdResult::Cancel,
+                                           reply->accepted ? reply->text : parameters.initial_text, true);
+                },
+                Qt::QueuedConnection);
+        }).detach();
+        return;
+    }
+
     emit MainWindowShowNormalKeyboard();
 }
 
@@ -1625,6 +1651,34 @@ void QtSoftwareKeyboard::ShowInlineKeyboard(
              appear_parameters.key_top_as_floating, appear_parameters.enable_backspace_button,
              appear_parameters.enable_return_button, appear_parameters.disable_cancel_button);
 
+    // (lossnear) Same for the inline keyboard: the text comes back as typed, then decided.
+    if (Lossnear::TextInputAvailable()) {
+        const auto initial = lossnear_inline_text;
+        std::thread([this, initial, appear_parameters] {
+            const auto reply =
+                Lossnear::AskText(u"", initial, static_cast<int>(appear_parameters.max_text_length));
+            QMetaObject::invokeMethod(
+                const_cast<QtSoftwareKeyboard*>(this),
+                [this, reply, initial, appear_parameters] {
+                    using Service::AM::Frontend::SwkbdReplyType;
+                    if (!reply) {
+                        emit MainWindowShowInlineKeyboard(appear_parameters);
+                        return;
+                    }
+                    if (reply->accepted) {
+                        const auto cursor = static_cast<s32>(reply->text.size());
+                        submit_inline_callback(SwkbdReplyType::ChangedString, reply->text, cursor);
+                        submit_inline_callback(SwkbdReplyType::DecidedEnter, reply->text, cursor);
+                    } else {
+                        submit_inline_callback(SwkbdReplyType::DecidedCancel, initial,
+                                               static_cast<s32>(initial.size()));
+                    }
+                },
+                Qt::QueuedConnection);
+        }).detach();
+        return;
+    }
+
     emit MainWindowShowInlineKeyboard(std::move(appear_parameters));
 }
 
@@ -1640,6 +1694,7 @@ void QtSoftwareKeyboard::InlineTextChanged(
              "\ncursor_position={}",
              Common::UTF16ToUTF8(text_parameters.input_text), text_parameters.cursor_position);
 
+    lossnear_inline_text = text_parameters.input_text; // (lossnear)
     emit MainWindowInlineTextChanged(std::move(text_parameters));
 }
 

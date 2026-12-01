@@ -280,4 +280,8 @@ private:
 
     mutable SubmitNormalCallback submit_normal_callback;
     mutable SubmitInlineCallback submit_inline_callback;
+
+    // (lossnear) What the Lossnear on-screen keyboard is asked with (lossnear_text.cpp).
+    mutable Core::Frontend::KeyboardInitializeParameters lossnear_parameters;
+    mutable std::u16string lossnear_inline_text;
 };
