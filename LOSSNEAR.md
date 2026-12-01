@@ -59,6 +59,15 @@ Lossnear de Ryujinx, melonDS et ReLink. Le fork nourrit le moteur `virtual_gamep
 du joueur 1 est vidé pour la session, sinon un geste appuierait deux boutons. Retour + Start est retiré, parce
 que c'est la combinaison qui ouvre le menu de Lossnear. Si le tube casse, plus rien ne reste appuyé.
 
+### `LOSSNEAR_TEXT_INPUT_PIPE=<tube>` : le clavier à l'écran de Lossnear
+
+Fichiers : `src/yuzu/lossnear_text.cpp`, `src/yuzu/lossnear_text.h`, `src/yuzu/applets/qt_software_keyboard.cpp`.
+
+Quand un jeu demande du texte, la demande part à Lossnear par son tube au lieu d'ouvrir la boîte Qt d'Eglantine,
+qu'on ne peut pas atteindre à la manette. Le protocole est le même que celui du fork Lossnear de Ryujinx : une
+ligne JSON dans chaque sens. Cela vaut pour le clavier normal et pour le clavier intégré. Si le tube ne répond
+pas, la boîte d'Eglantine revient.
+
 ## La publication
 
 Ce fork ne publie rien lui-même. L'émulateur que Lossnear installe (case Switch 2 de l'écran des émulateurs) est
