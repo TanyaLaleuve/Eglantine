@@ -31,7 +31,7 @@
 #include <numbers>
 #include <thread>
 
-#include "common/logging/log.h"
+#include "common/logging.h"
 #include "input_common/drivers/virtual_gamepad.h"
 #include "input_common/main.h"
 

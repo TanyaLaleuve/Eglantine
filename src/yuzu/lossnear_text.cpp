@@ -15,7 +15,7 @@
 #include <QString>
 #include <QtGlobal>
 
-#include "common/logging/log.h"
+#include "common/logging.h"
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
