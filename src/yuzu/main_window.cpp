@@ -13,6 +13,7 @@
 
 #include <boost/algorithm/string/split.hpp>
 #include "common/driver_shader_cache.h"
+#include "yuzu/lossnear_pad.h" // (lossnear)
 #include "common/fs/path_util.h"
 #include "common/game_presets.h"
 #include "common/settings.h"
@@ -2513,6 +2514,27 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
         per_game_config.emplace(config_file_name, Config::ConfigType::PerGameConfig);
         QtCommon::system->HIDCore().ReloadInputDevices();
         QtCommon::system->ApplySettings();
+    }
+
+    // (lossnear) LOSSNEAR_VIRTUAL_PAD_PIPE=<name>: player 1 is the Lossnear console's virtual pad (lossnear_pad.cpp),
+    // fed by the application with the player's own preset. Player 1's own mapping is cleared for the session, or one
+    // gesture would press two buttons (the keyboard is already in the preset). This data directory belongs to
+    // Lossnear (LOSSNEAR_DATA_DIR), so the cleared mapping being saved there touches nobody's own Eglantine.
+    if (const QString canal = qEnvironmentVariable("LOSSNEAR_VIRTUAL_PAD_PIPE"); !canal.isEmpty()) {
+        auto& joueur = Settings::values.players.GetValue()[0];
+        joueur.connected = true;
+        joueur.controller_type = Settings::ControllerType::ProController;
+        for (auto& bouton : joueur.buttons) {
+            bouton.clear();
+        }
+        for (auto& stick : joueur.analogs) {
+            stick.clear();
+        }
+        for (auto& mouvement : joueur.motions) {
+            mouvement.clear();
+        }
+        QtCommon::system->HIDCore().ReloadInputDevices();
+        Lossnear::StartVirtualPad(input_subsystem, canal.toStdString());
     }
 
     // (lossnear) LOSSNEAR_RECOMMENDED_SETTINGS=1: the launcher (Lossnear) wants this game's recommended settings

@@ -48,6 +48,17 @@ Fichier : `src/yuzu/main_window.cpp` (`MainWindow::ConfirmClose`).
 Quand le joueur quitte depuis le menu de Lossnear, Lossnear ferme la fenêtre de l'émulateur. Sans cette variable,
 Eglantine demanderait une confirmation, et le jeu resterait ouvert derrière.
 
+### `LOSSNEAR_VIRTUAL_PAD_PIPE=<tube>` : la manette virtuelle de Lossnear
+
+Fichiers : `src/yuzu/lossnear_pad.cpp`, `src/yuzu/lossnear_pad.h`, `src/yuzu/main_window.cpp` (`BootGame`).
+
+Lossnear calcule ce que fait le joueur (sa manette, son clavier, sa souris, traduits par son preset) et l'envoie
+par un tube nommé, 250 fois par seconde. Le tube et la trame de 64 octets sont les mêmes que dans les forks
+Lossnear de Ryujinx, melonDS et ReLink. Le fork nourrit le moteur `virtual_gamepad`, que chaque manette émulée
+écoute toujours. Les boutons sont positionnels : A à droite, B en bas, X en haut, Y à gauche. Le mappage propre
+du joueur 1 est vidé pour la session, sinon un geste appuierait deux boutons. Retour + Start est retiré, parce
+que c'est la combinaison qui ouvre le menu de Lossnear. Si le tube casse, plus rien ne reste appuyé.
+
 ## La publication
 
 Ce fork ne publie rien lui-même. L'émulateur que Lossnear installe (case Switch 2 de l'écran des émulateurs) est
